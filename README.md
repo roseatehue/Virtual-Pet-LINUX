@@ -10,7 +10,7 @@ Unlike a conventional virtual pet application, the core logic of this system wil
 
 ## Planned Features
 
-- Interactive virtual pet with hunger, happiness, and fun statistics
+- Interactive virtual pet with hunger, happiness, and health statistics
 - Physical buttons for navigating menus and interacting with the pet
 - LCD/OLED display for showing the pet's status
 - Buzzer for audio feedback
