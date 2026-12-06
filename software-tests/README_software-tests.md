@@ -2,10 +2,11 @@
 
 Tests that run on a normal Ubuntu computer with **no ESP32 or LCD attached**. They let the project be checked before the hardware is ready.
 
-There are two separate tests:
+There are three separate tests:
 
 1. **Window test**: shows the pet sprites on a pretend 128x160 LCD.
 2. **Fake ESP32 test**: tests the Linux program (`linux-app/pet.c`) against a pretend board.
+3. **Storage test**: checks that saving and loading the pet works, including damaged files.
 
 ## Files
 
@@ -15,6 +16,7 @@ There are two separate tests:
 | `Arduino.h` | A tiny stand-in for the Arduino header so the sprite `.h` files compile on a normal PC. It only defines `PROGMEM` as nothing | Test 1 |
 | `fake_esp32.c` | Pretend ESP32. Makes a pretend serial port, sends button presses, prints what the pet app answers | Test 2 |
 | `run_tests.sh` | Builds everything and runs 4 automatic checks | Test 2 |
+| `test_storage.c` | Automatic test for `linux-app/storage.c`. Runs 7 checks in a temporary folder, so no real `pet.save` is touched | Test 3 |
 
 ## Test 1: window test
 
