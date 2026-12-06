@@ -1,0 +1,30 @@
+# linux-app
+
+The Linux side of the virtual pet. A C program that keeps the pet's stats, talks to the ESP32 over USB serial, and saves the pet to a file.
+
+## Files
+
+| File | What it does | Owner |
+|------|--------------|-------|
+| pet.h | The Pet struct (hunger, happiness, health, each 0-100) and shared names | C |
+| pet.c | The pet brain: threads, mutex, pet rules | C |
+| Makefile | Builds the program (`make`) and checks the skeleton (`make check`) | C |
+| storage.h | List of save/load functions | A |
+| storage_stub.c | Temporary fake storage, used until A's storage.c is ready | C |
+| serial.h | List of serial functions (open, wait for a line, send a line) | B |
+| serial_stub.c | Temporary fake serial, used until B's serial.c is ready | C |
+
+## How to build
+
+1. Open a terminal in this folder.
+2. Run `make check`. It should print `SKELETON OK`.
+3. Run `make` to build `pet` (needs pet.c to be split first).
+
+## Messages with the ESP32
+
+One text line each, ending with a newline, values 0-100.
+
+- ESP32 to Linux: `BTN:FEED`, `BTN:PLAY`
+- Linux to ESP32: `STAT:hunger,happiness,health`, `ANIM:EAT`, `ANIM:PLAY`
+
+Only change these if all three of us agree.
