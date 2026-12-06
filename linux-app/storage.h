@@ -8,6 +8,6 @@
 int storage_load(Pet *p);
 
 /* Write *p to the save file safely (tmp file, fsync, rename). */
-void storage_save(const Pet *p);
+int storage_save(const Pet *p);
 
 #endif
