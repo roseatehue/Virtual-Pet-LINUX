@@ -10,6 +10,7 @@ The Linux side of the virtual pet. A C program that keeps the pet's stats, talks
 | pet.c | The pet brain: threads, mutex, pet rules | C |
 | Makefile | Builds the program (`make`) and checks the skeleton (`make check`) | C |
 | storage.h | List of save/load functions | A |
+| storage.c | Saves the pet safely (tmp file, fsync, rename) and loads it back. A damaged save is renamed to `pet.save.bad` and the defaults 70,70,70 are used | A |
 | storage_stub.c | Temporary fake storage, used until A's storage.c is ready | C |
 | serial.h | List of serial functions (open, wait for a line, send a line) | B |
 | serial_stub.c | Temporary fake serial, used until B's serial.c is ready | C |
