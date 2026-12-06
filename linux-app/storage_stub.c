@@ -7,5 +7,6 @@ int storage_load(Pet *p) {
 }
 
 int storage_save(const Pet *p) {
-    (void)p;   /* does nothing yet */
+    (void)p; 
+    return 0;  /* does nothing yet */
 }
