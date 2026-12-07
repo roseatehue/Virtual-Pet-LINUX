@@ -4,17 +4,18 @@ Code and data that run **on the ESP32**. The Linux program in `linux-app/` keeps
 
 ## Current status
 
-Only the sprite data is done. The main sketch `pet.ino` is **not written yet** (waiting for the LCD to arrive). Nothing in this folder has been run on the real board yet.
+The sprite data is done. The display works on the real ESP32 (see docs/wiring-lcd.md for the wiring). pet.ino is currently a demo that runs the display by itself; the serial, button and sound code is added later by Person B.
 
 ## Files
-
 | File | What it is | Size | Role |
 |---|---|---|---|
 | `chick.h` | Array `chick`, macros `CHICK_W`, `CHICK_H` | 40x40 | The pet character |
 | `icecream.h` | Array `icecream`, macros `ICECREAM_W`, `ICECREAM_H` | 40x40 | Food |
 | `burger.h` | Array `burger`, macros `BURGER_W`, `BURGER_H` | 40x40 | Food |
 | `ball.h` | Array `ball`, macros `BALL_W`, `BALL_H` | 40x40 | Toy for the play animation |
-| `pet.ino` | *(planned)* the ESP32 sketch | | Draws the screen, reads buttons, plays sounds |
+| `display.h` | Functions to draw on the LCD (start-up, walking chick, stat bars, eat and ball animations) | A |
+| `display.cpp` | The drawing code. Draws the scene in memory first, then sends it to the LCD, so there is no flicker | A |
+| `pet.ino` | Demo sketch: shows the chick walking and runs both animations on a timer. Replaced by the full sketch when A and B combine their code | A + B |
 
 The `.h` files are **generated** by `tools/sprite2h.py` from the pictures in `assets/`. Do not edit them by hand; change the picture and run the converter again.
 
@@ -56,8 +57,7 @@ The ESP32 does **not** keep the pet's stats. That is done by `linux-app/pet.c`, 
 - Tactile push buttons
 - 5V passive buzzer
 - Breadboard and jumper wires, USB cable
-
-Pin numbers are **not decided yet**. They will be added here when the wiring is done.
+LCD pins are in docs/wiring-lcd.md.
 
 ## How it will be built
 
@@ -70,4 +70,10 @@ With `arduino-cli` from the Ubuntu terminal, not the Arduino IDE. The sketch fol
 
 ## Results so far
 
-No hardware results yet. The sprites were checked on a computer only; see `software-tests/README.md`.
+## Results so far
+
+Hardware: the LCD was wired and tested on the real ESP32 (wiring in `docs/wiring-lcd.md`). The sprites were also checked on a computer first; see `software-tests/README_software-tests.md`.
+
+- `lcd_test.ino` fills the screen with red, green, blue and white in the correct colours (`INITR_BLACKTAB`, no colour-order change needed).
+- `pet.ino` (demo version) shows the chick walking and turning at both edges, the three stat bars in green, orange and red, and both animations (eating with ice cream or burger, and the ball). No white boxes around the sprites and no flicker.
+- Not tested yet: the serial link, buttons and buzzer (Person B's part).

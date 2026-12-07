@@ -9,7 +9,8 @@ The Linux side of the virtual pet. A C program that keeps the pet's stats, talks
 | pet.h | The Pet struct (hunger, happiness, health, each 0-100) and shared names | C |
 | pet.c | The pet brain: threads, mutex, pet rules | C |
 | Makefile | Builds the program (`make`) and checks the skeleton (`make check`) | C |
-| storage.h | List of save/load functions | A |
+| storage.h | List of save/load functions: `int storage_load(Pet *p)`, `int storage_save(const Pet *p)` | A |
+| storage.c | Saves the pet safely (tmp file, fsync, rename) and loads it back. A damaged save is renamed to `pet.save.bad` and the defaults 70,70,70 are used | A |
 | storage_stub.c | Temporary fake storage, used until A's storage.c is ready | C |
 | serial.h | List of serial functions (open, wait for a line, send a line) | B |
 | serial_stub.c | Temporary fake serial, used until B's serial.c is ready | C |
@@ -19,6 +20,20 @@ The Linux side of the virtual pet. A C program that keeps the pet's stats, talks
 1. Open a terminal in this folder.
 2. Run `make check`. It should print `SKELETON OK`.
 3. Run `make` to build `pet` (needs pet.c to be split first).
+
+## The save file
+
+`storage.c` keeps the pet in a text file called `pet.save` (in the folder the program is started from):
+PETSAVE 1
+85 70 70
+END
+
+Version number, then hunger, happiness, health, then `END`.
+
+- **Save** (`storage_save`): writes `pet.save.tmp`, calls `fsync()`, then `rename()`s it over `pet.save`. A crash or power cut leaves either the old file or the new one, never half of one.
+- **Load** (`storage_load`): returns 0 when loaded. No file gives defaults 70,70,70 and returns -1. A garbage, cut-off or END-less file is renamed to `pet.save.bad`, defaults are used, and -1 is returned. Numbers outside 0-100 are corrected to the nearest end.
+- `pet.save`, `pet.save.tmp` and `pet.save.bad` are not committed.
+- Test: `software-tests/test_storage.c`.
 
 ## Messages with the ESP32
 
