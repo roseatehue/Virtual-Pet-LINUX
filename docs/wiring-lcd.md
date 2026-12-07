@@ -25,15 +25,14 @@ The second header (labelled TFT and SDCard: SDA, SCK, CS, MISO, MOSI and so on) 
 
 | LCD pin (8-pin header) | ESP32 pin (as printed on the board) | GPIO | Wire colour |
 |---|---|---|---|
-| 1 RST | TX2 | 17 | *(fill in)* |
-| 2 CS | D5 | 5 | *(fill in)* |
-| 3 D/C | RX2 | 16 | *(fill in)* |
-| 4 DIN (MOSI) | D23 | 23 | *(fill in)* |
-| 5 CLK (SCK) | D18 | 18 | *(fill in)* |
-| 6 VCC | VIN (5 V) or 3V3, see the power note | | *(fill in)* |
-| 7 BL | 3V3 | | *(fill in)* |
-| 8 GND | GND | | *(fill in)* |
-
+| 1 RST | TX2 | 17 | white |
+| 2 CS | D5 | 5 | yellow |
+| 3 D/C | RX2 | 16 | purple |
+| 4 DIN (MOSI) | D23 | 23 | orange |
+| 5 CLK (SCK) | D18 | 18 | white |
+| 6 VCC | VIN (5 V) or 3V3, see the power note | | black |
+| 7 BL | 3V3 | | blue |
+| 8 GND | GND | | purple |
 GPIO 5, 16, 17, 18 and 23 are used by the LCD. The buttons and the buzzer (Person B) must use other pins; see `docs/wiring-input.md`.
 
 The sketch `firmware/lcd_test/lcd_test.ino` uses these same numbers: `TFT_CS 5`, `TFT_DC 16`, `TFT_RST 17`. SPI clock (18) and data (23) are the ESP32's default SPI pins and are not set in the sketch.
@@ -47,7 +46,7 @@ The module has a 3.3 V regulator (AMS1117) and a solder jumper marked **J1**. Th
 
 Feeding 3.3 V into VCC while J1 is open leaves the regulator too little voltage, and the screen may stay white, dim or blank. The signal wires (RST, CS, D/C, DIN, CLK) are 3.3 V from the ESP32 in both cases.
 
-State here which one was used: *(fill in: VCC to VIN with J1 open / VCC to 3V3 with J1 shorted)*
+Here is what was done: VCC to VIN (5 V) with J1 left open (factory state). The module's regulator makes 3.3 V for the screen.
 
 ## Photo
 
@@ -56,5 +55,4 @@ Whole breadboard: ESP32, LCD, three buttons and the buzzer. The buttons and buzz
 ![Breadboard with ESP32, LCD, three buttons and buzzer](images/wiring-setup.jpg)
 
 ## Result
-
-*(fill in after running `lcd_test.ino`: did red, green, blue and white show in the right colours? Was the colour-order or INITR setting changed?)*
+Tested on the real board. lcd_test.ino shows red, green, blue and white one after the other in the correct colours using INITR_BLACKTAB, so no colour-order change was needed. The demo sketch firmware/pet/pet.ino then runs: the chick walks left and right and turns at the edges, the three stat bars show with green, orange and red levels, and both animations (eating with ice cream or burger, and the ball) run with no white boxes around the sprites and no flicker.
