@@ -20,7 +20,7 @@ The LCD is a 128x160 ST7735S module, connected to the ESP32 over SPI. Pins used:
 | D/C | GPIO 16 (RX2) |
 | DIN (MOSI) | GPIO 23 (D23) |
 | CLK (SCK) | GPIO 18 (D18) |
-| VCC | *(fill in: VIN or 3V3, as written in wiring-lcd.md)* |
+| VCC | VIN (5 V), with the module's J1 jumper left open |
 | BL | 3V3 |
 | GND | GND |
 
@@ -94,7 +94,11 @@ The damaged file is kept as `pet.save.bad` so the cause can be looked at later.
 
 ## 6. Problems met and how they were solved
 
-- *(Add your own: for example the LCD power jumper J1, the ESP32 board package needing more disk space in the VM, the shared folder not mounting.)*
+- - **LCD power.** The LCD module has a 3.3 V regulator and a solder jumper J1. With J1 open the VCC pin must be fed 5 V (the ESP32's VIN pin). Feeding 3.3 V into it would starve the regulator and leave the screen dim or blank. The wiring doc records which supply was used.
+- **ESP32 board support and disk space.** Installing the ESP32 package in arduino-cli failed with "no space left on device" because the Ubuntu virtual machine's disk was full. The virtual disk was expanded in VMware and the partition and file system were grown, after which the install worked.
+- **Getting files into the virtual machine.** The VMware shared folder was not mounted automatically. It was mounted by hand with vmhgfs-fuse under /mnt/hgfs, and files were also moved through the GitHub website.
+- **Git branches.** Git refused to pull main because the branches had diverged. Setting `pull.rebase false` (merge) fixed it. A duplicated README row, caused by running the same command twice, was removed.
+- **Pager in `git diff`.** The command seemed to hang because git opened a pager. Pressing q exits it, and `git --no-pager diff` avoids it.
 
 ## 7. What is left
 
