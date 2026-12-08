@@ -15,7 +15,10 @@ The sprite data is done. The display works on the real ESP32 (see docs/wiring-lc
 | `ball.h` | Array `ball`, macros `BALL_W`, `BALL_H` | 40x40 | Toy for the play animation |
 | `display.h` | Functions to draw on the LCD (start-up, walking chick, stat bars, eat and ball animations) | A |
 | `display.cpp` | The drawing code. Draws the scene in memory first, then sends it to the LCD, so there is no flicker | A |
-| `pet.ino` | Demo sketch: shows the chick walking and runs both animations on a timer. Replaced by the full sketch when A and B combine their code | A + B |
+| `input.h`, `input.cpp` | Three buttons (GPIO 25, 26, 27) with 30 ms debounce; `input_poll()` returns one event per press | B |
+| `sound.h`, `sound.cpp` | Buzzer tunes (eat, play, hungry warning) played in a background task | B |
+| `protocol.h`, `protocol.cpp` | Sends `BTN:` lines, reads `STAT:` / `ANIM:` lines, ignores anything else | B |
+| `pet.ino` | The full sketch: chick walks, button presses are sent as `BTN:` lines, `STAT:` updates the bars, `ANIM:` plays the animation and tune. Written by A and B together (A's timer demo was replaced) | A + B |
 
 The `.h` files are **generated** by `tools/sprite2h.py` from the pictures in `assets/`. Do not edit them by hand; change the picture and run the converter again.
 

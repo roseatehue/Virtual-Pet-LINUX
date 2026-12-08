@@ -13,6 +13,8 @@ The Linux side of the virtual pet. A C program that keeps the pet's stats, talks
 | storage.c | Saves the pet safely (tmp file, fsync, rename) and loads it back. A damaged save is renamed to `pet.save.bad` and the defaults 70,70,70 are used | A |
 | storage_stub.c | Temporary fake storage, used until A's storage.c is ready | C |
 | serial.h | List of serial functions (open, wait for a line, send a line) | B |
+| serial.c | The real serial link: opens the port in raw mode at 115200, `serial_wait_line` uses `poll()` with a timeout, `serial_send`, and `serial_reopen` (retries every second after an unplug). Also `serial_abort_reopen()` so a signal handler can stop a reopen | B |
+| supervisor.c | Starts the pet program as a child (`fork` + `exec`), waits with `waitpid()`, restarts it 1 second after a crash (max 5 in a row), forwards Ctrl+C / SIGTERM to the child. Run: `./supervisor ./pet /dev/ttyUSB0 15` | B |
 | serial_stub.c | Temporary fake serial, used until B's serial.c is ready | C |
 
 ## How to build
