@@ -2,7 +2,7 @@
 
 Operating Systems, Track B: Hardware-OS integrated system.
 
-Team: Person A (Adiba), Person B (Meher), Person C. *(Add full names and IDs.)*
+Team: Person A (Adiba), Person B (Meher), Person C (Tazrian)
 
 ## 1. Introduction
 
