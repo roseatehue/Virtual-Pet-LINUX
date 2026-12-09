@@ -16,6 +16,9 @@ There are three separate tests:
 | `Arduino.h` | A tiny stand-in for the Arduino header so the sprite `.h` files compile on a normal PC. It only defines `PROGMEM` as nothing | Test 1 |
 | `fake_esp32.c` | Pretend ESP32. Makes a pretend serial port, sends button presses, prints what the pet app answers | Test 2 |
 | `run_tests.sh` | Builds everything and runs 4 automatic checks | Test 2 |
+| `test_serial.sh` | Automatic test of `linux-app/serial.c` against the fake ESP32 (14 checks: line received, half lines, CRLF, timeout, send, closed, reopen). Run: `bash software-tests/test_serial.sh` | B |
+| `serial_test.c` | Helper program built and run by `test_serial.sh`; it calls the `serial_*` functions the way `pet.c` will | B |
+| `test_supervisor.sh` | Automatic test of `linux-app/supervisor.c`: `kill -9` the pet, check restart, same stats, clean stop (11 checks). Run: `bash software-tests/test_supervisor.sh` | B |
 | `test_storage.c` | Automatic test for `linux-app/storage.c`. Runs 7 checks in a temporary folder, so no real `pet.save` is touched | Test 3 |
 
 ## Test 1: window test
