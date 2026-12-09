@@ -2,11 +2,15 @@
 
 Tests that run on a normal Ubuntu computer with **no ESP32 or LCD attached**. They let the project be checked before the hardware is ready.
 
-There are three separate tests:
+There are seven tests. `bash run_tests.sh` runs all of them except the window test:
 
 1. **Window test**: shows the pet sprites on a pretend 128x160 LCD.
 2. **Fake ESP32 test**: tests the Linux program (`linux-app/pet.c`) against a pretend board.
 3. **Storage test**: checks that saving and loading the pet works, including damaged files.
+4. **Serial test** (Person B): checks `linux-app/serial.c`.
+5. **Supervisor test** (Person B): `kill -9` the pet app and check it comes back with the same stats.
+6. **Rules test**: checks what feeding, playing and time do to the stats.
+7. **Race demo**: shows what goes wrong when two threads change one number without a lock.
 
 ## Files
 
@@ -15,10 +19,12 @@ There are three separate tests:
 | `window_test.c` | Opens a window the size of the LCD (shown 4x bigger). The chick walks left and right; the ice cream, burger and ball sit in a row at the bottom | Test 1 |
 | `Arduino.h` | A tiny stand-in for the Arduino header so the sprite `.h` files compile on a normal PC. It only defines `PROGMEM` as nothing | Test 1 |
 | `fake_esp32.c` | Pretend ESP32. Makes a pretend serial port, sends button presses, prints what the pet app answers | Test 2 |
-| `run_tests.sh` | Builds everything and runs 4 automatic checks | Test 2 |
+| `run_tests.sh` | Builds everything and runs all automatic tests (rules, storage, race demo, serial, supervisor, fake ESP32). Ends with `ALL TESTS PASSED` | Tests 2-7 |
 | `test_serial.sh` | Automatic test of `linux-app/serial.c` against the fake ESP32 (14 checks: line received, half lines, CRLF, timeout, send, closed, reopen). Run: `bash software-tests/test_serial.sh` | B |
 | `serial_test.c` | Helper program built and run by `test_serial.sh`; it calls the `serial_*` functions the way `pet.c` will | B |
 | `test_supervisor.sh` | Automatic test of `linux-app/supervisor.c`: `kill -9` the pet, check restart, same stats, clean stop (11 checks). Run: `bash software-tests/test_supervisor.sh` | B |
+| `test_rules.c` | Automatic test for `linux-app/pet_rules.c`. 12 checks, no files or hardware | Test 6 |
+| `race_demo.c` | Two threads each add 1,000,000 to one number, first without a lock, then with a mutex | Test 7 |
 | `test_storage.c` | Automatic test for `linux-app/storage.c`. Runs 7 checks in a temporary folder, so no real `pet.save` is touched | Test 3 |
 
 ## Test 1: window test
@@ -96,7 +102,7 @@ Terminal 2 (the pet app), using the path printed above:
 
 ```
 cd ../linux-app
-gcc -Wall -pthread -o pet pet.c
+make
 ./pet /dev/pts/3 2
 ```
 
@@ -104,7 +110,18 @@ The `2` makes stats drop every 2 seconds instead of 15, so changes are easy to s
 
 To test crash recovery by hand: stop the pet app with Ctrl+C, start it again, and the stats continue from the saved values instead of resetting to 70.
 
+## Test 6 and 7: rules test and race demo
+
+`bash run_tests.sh` runs both automatically. By hand (from `linux-app/`):
+
+```
+make race_demo
+./race_demo
+```
+
+Expected: the "Without lock" total is below 2000000 (adds were lost) and the "With mutex" total is exactly 2000000. If the race does not show, run it again or use `./race_demo 5000000`.
+
 ## Notes
 
-- Compiled programs (`pet`, `fake_esp32`) and the save file (`pet.save`) should not be committed to git. Add them to the `.gitignore` file in the repo's top folder.
+- Compiled programs (`pet`, `supervisor`, `race_demo`, `fake_esp32`) and the save file (`pet.save`) should not be committed to git. Add them to the `.gitignore` file in the repo's top folder.
 - The fake board replaces the real one only for testing the Linux program. It says nothing about how the LCD or buttons behave on real hardware.

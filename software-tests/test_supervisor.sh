@@ -31,12 +31,11 @@ wait_for() {                            # wait_for FILE TEXT [seconds]
 }
 count() { grep -cF -- "$2" "$1"; }      # how many lines contain the text
 
-# Build. pet.c alone works today; once pet.c calls serial.c and storage.c, add them.
+# Build the fake board, the supervisor and the pet app (pet.c uses pet_rules.c, serial.c, storage.c).
 gcc -Wall -o "$WORK/fake_esp32" "$HERE/fake_esp32.c" || exit 1
 gcc -Wall -Wextra -o "$WORK/supervisor" "$APP/supervisor.c" || exit 1
-if ! gcc -Wall -pthread -o "$WORK/pet" "$APP/pet.c" 2>/dev/null; then
-    gcc -Wall -pthread -I"$APP" -o "$WORK/pet" "$APP/pet.c" "$APP/serial.c" "$APP/storage.c" || exit 1
-fi
+gcc -Wall -pthread -I"$APP" -o "$WORK/pet" \
+    "$APP/pet.c" "$APP/pet_rules.c" "$APP/serial.c" "$APP/storage.c" || exit 1
 
 # Fake board: its keys come from a pipe so this script can "press buttons".
 mkfifo "$WORK/keys"

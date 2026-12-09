@@ -1,63 +1,79 @@
 # Linux-Based Hardware-Integrated Virtual Pet System
 
-A Tamagotchi-inspired virtual pet built using a microcontroller and a Linux-based system, demonstrating practical Operating Systems concepts through hardware and software integration.
+A Tamagotchi-style virtual pet. A small ESP32 board is the pet's body (screen, buttons, buzzer). A multithreaded C program on Linux is the pet's brain (stats, time, saving). The two talk over a USB serial cable.
 
-## Overview
+Course project: Operating Systems, Track B (hardware and OS integration).
 
-This project aims to recreate the experience of having a virtual pet through a small physical device. Users will be able to interact with their pet using physical buttons, view its status on a display, and receive audio feedback.
+## What it does
 
-Unlike a conventional virtual pet application, the core logic of this system will run as a multithreaded Linux process. A microcontroller will handle hardware interactions, while Linux will manage the pet's state, background updates, and data persistence.
+- The pet has three stats: hunger, happiness and health (0 to 100).
+- The **Feed** and **Play** buttons on the board change the stats and start an animation and a tune.
+- Time passes in the background: stats slowly drop, and health follows them.
+- The pet is saved to a file, so it survives a restart, a crash (`kill -9`) and an unplugged cable.
 
-## Planned Features
+## How the parts fit together
 
-- Interactive virtual pet with hunger, happiness, and health statistics
-- Physical buttons for navigating menus and interacting with the pet
-- LCD/OLED display for showing the pet's status
-- Buzzer for audio feedback
-- Background updates to pet statistics over time
-- Persistent pet state across application restarts
-- Recovery of saved data after unexpected termination
+```
+ ESP32 board                       USB serial, 115200 baud                Linux (Ubuntu)
+ ------------                      -----------------------                -------------------------
+ buttons  -> BTN:FEED / BTN:PLAY  ----------------------------->   input thread  --+
+ LCD      <- STAT:h,hp,he         <-----------------------------                  +-- one mutex -- Pet stats
+ LCD+buzzer <- ANIM:EAT / ANIM:PLAY <---------------------------   decay thread  --+        |
+                                                                                           pet.save (file)
+                                                         supervisor: restarts the pet app if it crashes
+```
 
-## System Architecture
+The ESP32 keeps no stats. Linux decides everything; the ESP32 only shows what it is told and reports button presses.
 
-The system consists of two main components:
+## Operating system concepts used
 
-### Hardware Layer (Arduino/ESP32)
+| Concept | Where | Who |
+|---|---|---|
+| Multithreading | `linux-app/pet.c` (decay thread and input thread) | C |
+| Thread synchronization (mutex) | `linux-app/pet.c`, shown by `software-tests/race_demo.c` | C |
+| I/O multiplexing with `poll()` | `linux-app/serial.c` | B |
+| File system persistence (tmp file, `fsync`, `rename`) | `linux-app/storage.c` | A |
+| Process management (`fork`, `exec`, `waitpid`) and signals | `linux-app/supervisor.c` | B |
+| Crash recovery | supervisor + saved file, shown by `test_supervisor.sh` | A + B |
 
-- Reads physical button inputs
-- Controls the display
-- Produces audio feedback
-- Communicates with the Linux system through USB serial communication
+Details and answers to likely questions: [docs/os-concepts.md](docs/os-concepts.md).
 
-### Linux Software Layer
+## Folders
 
-- Runs the main virtual pet program in C
-- Manages pet statistics and user interactions
-- Handles concurrent operations
-- Saves and restores pet data
-
-## Operating Systems Concepts
-
-| Concept | Application |
+| Folder | Contents |
 |---|---|
-| Multithreading | Handling user interactions and background stat updates |
-| Thread Synchronization | Using mutex locks to protect shared pet data |
-| I/O Multiplexing | Using `poll()` for serial communication |
-| File System and Persistence | Saving and restoring pet statistics |
-| Process Management | Managing the Linux pet process |
-| Crash Recovery | Protecting saved data against unexpected termination |
+| `linux-app/` | The Linux program: pet brain, rules, serial link, storage, supervisor, Makefile |
+| `firmware/` | Code for the ESP32: `pet/` (the full sketch), `lcd_test/` and `input_test/` (one-part tests) |
+| `software-tests/` | Tests that need no hardware: fake ESP32, rules, storage, serial, supervisor, race demo |
+| `assets/`, `tools/` | The four pictures and the script that turns them into C arrays |
+| `docs/` | Wiring, reports, OS concepts, demo script, integration guide |
 
-## Technologies
+Every folder has its own README explaining each file.
 
-- C
-- Linux (Ubuntu)
-- Arduino / ESP32
-- POSIX Threads (pthreads)
-- USB Serial Communication
-- Git and GitHub
+## Quick start (Ubuntu, no hardware)
 
-## Development Status
+```
+sudo apt install build-essential
+cd linux-app
+make
+cd ..
+bash software-tests/run_tests.sh      # ends with ALL TESTS PASSED
+```
 
-**Status:** Planning / Initial Development
+With the real board, see [docs/integration-guide.md](docs/integration-guide.md). The steps for the final demonstration are in [docs/demo-script.md](docs/demo-script.md).
 
-This project is currently under development. Features, implementation details, and documentation will be updated as development progresses.
+## Hardware
+
+ESP32 DevKit V1 (CP2102), 1.8-inch ST7735S LCD (128x160), push buttons, 5 V passive buzzer, breadboard and jumper wires. Wiring: [docs/wiring-lcd.md](docs/wiring-lcd.md) and [docs/wiring-input.md](docs/wiring-input.md).
+
+## Team
+
+| Person | Part | Report |
+|---|---|---|
+| A (Adiba) | LCD and display firmware, saving (`storage.c`) | [docs/report-A.md](docs/report-A.md) |
+| B (Meher) | Buttons, buzzer, serial link, supervisor | [docs/report-B.md](docs/report-B.md) |
+| C | Pet brain (threads, mutex, rules), tests, integration, documents | [docs/report.md](docs/report.md) |
+
+## Development status
+
+All three parts are written and every automatic test passes. The last step is the full run on the real board (see the checklist in `docs/report.md`).

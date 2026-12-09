@@ -1,171 +1,125 @@
-// Pet brain: keeps the pet's stats and talks to the ESP32 over serial.
-// Build: gcc -Wall -pthread -o pet pet.c
-// Run:   ./pet /dev/ttyUSB0 [seconds_per_tick]
-#include <fcntl.h>
-#include <poll.h>
+/* pet.c - the pet brain. Two threads share one Pet; one mutex guards it.
+   Build: make            Run: ./pet [serial-port] [seconds_per_tick] */
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <termios.h>
 #include <unistd.h>
+#include "pet.h"
+#include "pet_rules.h"
+#include "serial.h"
+#include "storage.h"
 
-#define SAVE_FILE "pet.save"
-
-typedef struct {
-    int hunger, happiness, health;
-} Pet;
-
-static Pet pet = {70, 70, 70};
+static Pet pet;                       /* shared: touch it only with the lock held */
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static int serial_fd;
+static int fd = -1;                   /* serial port, also guarded by the lock */
+static const char *port = SERIAL_PORT;
 static int tick_seconds = 15;
 static volatile sig_atomic_t running = 1;
 
-static int clamp(int v) {
-    return v < 0 ? 0 : (v > 100 ? 100 : v);
-}
-
-// Write to a temp file, then rename, so a crash never leaves a half-written save.
-static void save_pet(void) {
-    FILE *f = fopen(SAVE_FILE ".tmp", "w");
-    if (!f) return;
-    fprintf(f, "%d %d %d\n", pet.hunger, pet.happiness, pet.health);
-    fclose(f);
-    rename(SAVE_FILE ".tmp", SAVE_FILE);
-}
-
-// Restore the last saved stats, if there is a save file.
-static void load_pet(void) {
-    FILE *f = fopen(SAVE_FILE, "r");
-    if (!f) return;
-    Pet p;
-    if (fscanf(f, "%d %d %d", &p.hunger, &p.happiness, &p.health) == 3) {
-        pet.hunger = clamp(p.hunger);
-        pet.happiness = clamp(p.happiness);
-        pet.health = clamp(p.health);
-    }
-    fclose(f);
-}
-
-// Send one line to the ESP32. The caller must hold the lock.
-static void send_line(const char *line) {
-    if (write(serial_fd, line, strlen(line)) < 0) perror("write");
-}
-
+/* Tell the ESP32 the current stats. Caller holds the lock. */
 static void send_stats(void) {
-    char buf[64];
-    snprintf(buf, sizeof buf, "STAT:%d,%d,%d\n", pet.hunger, pet.happiness, pet.health);
-    send_line(buf);
+    char line[64];
+    snprintf(line, sizeof line, "STAT:%d,%d,%d", pet.hunger, pet.happiness, pet.health);
+    serial_send(fd, line);
 }
 
-// Background thread: stats drop a little every tick.
+/* Thread 1: every tick the stats drop a little, then save and update the screen. */
 static void *decay_thread(void *arg) {
     (void)arg;
     while (running) {
         sleep(tick_seconds);
         if (!running) break;
         pthread_mutex_lock(&lock);
-        pet.hunger = clamp(pet.hunger - 1);
-        pet.happiness = clamp(pet.happiness - 1);
-        if (pet.hunger < 20 || pet.happiness < 20) pet.health = clamp(pet.health - 1);
-        save_pet();
+        pet_tick(&pet);
+        storage_save(&pet);
         send_stats();
         pthread_mutex_unlock(&lock);
     }
     return NULL;
 }
 
-// React to one line from the ESP32 (a button press).
+/* React to one line from the ESP32 (a button press). */
 static void handle_line(const char *line) {
     printf("ESP32 says: %s\n", line);
     pthread_mutex_lock(&lock);
     if (strcmp(line, "BTN:FEED") == 0) {
-        pet.hunger = clamp(pet.hunger + 15);
-        send_line("ANIM:EAT\n");
+        pet_feed(&pet);
+        serial_send(fd, "ANIM:EAT");
     } else if (strcmp(line, "BTN:PLAY") == 0) {
-        pet.happiness = clamp(pet.happiness + 15);
-        send_line("ANIM:PLAY\n");
+        pet_play(&pet);
+        serial_send(fd, "ANIM:PLAY");
     } else {
         pthread_mutex_unlock(&lock);
-        return;
+        return;                       /* unknown line: ignore it */
     }
-    save_pet();
+    storage_save(&pet);
     send_stats();
     pthread_mutex_unlock(&lock);
 }
 
-// Open the port in raw mode at 115200 baud (works for the real board and the fake one).
-static int open_serial(const char *path) {
-    int fd = open(path, O_RDWR | O_NOCTTY);
-    if (fd < 0) return -1;
-    struct termios t;
-    if (tcgetattr(fd, &t) == 0) {
-        cfmakeraw(&t);
-        cfsetspeed(&t, B115200);
-        tcsetattr(fd, TCSANOW, &t);
+/* The port is gone: wait until the board is back, then bring the screen up to date. */
+static void reconnect(void) {
+    pthread_mutex_lock(&lock);
+    fd = -1;                          /* the other thread now skips sending */
+    pthread_mutex_unlock(&lock);
+    printf("serial port %s not available, waiting for the board\n", port);
+
+    /* Waits (retrying every second) and can take long, so the lock is NOT held here. */
+    int new_fd = serial_reopen(port);
+
+    pthread_mutex_lock(&lock);
+    fd = new_fd;
+    if (fd >= 0) {
+        printf("serial port back\n");
+        send_stats();
     }
-    return fd;
+    pthread_mutex_unlock(&lock);
 }
 
-static void on_sigint(int sig) {
+/* Thread 2: wait for button lines from the ESP32. */
+static void *input_thread(void *arg) {
+    (void)arg;
+    char line[128];
+    while (running) {
+        pthread_mutex_lock(&lock);
+        int f = fd;
+        pthread_mutex_unlock(&lock);
+
+        int r = (f < 0) ? -1 : serial_wait_line(f, line, sizeof line, 500);
+        if (r == 1) handle_line(line);
+        else if (r < 0) reconnect();
+    }
+    return NULL;
+}
+
+static void on_signal(int sig) {
     (void)sig;
     running = 0;
+    serial_abort_reopen();            /* in case the input thread is waiting for the board */
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: %s <serial-port> [seconds_per_tick]\n", argv[0]);
-        return 1;
-    }
+    if (argc > 1) port = argv[1];
     if (argc > 2 && atoi(argv[2]) > 0) tick_seconds = atoi(argv[2]);
     setvbuf(stdout, NULL, _IOLBF, 0);
 
-    serial_fd = open_serial(argv[1]);
-    if (serial_fd < 0) {
-        perror(argv[1]);
-        return 1;
-    }
-    signal(SIGINT, on_sigint);
-    load_pet();
+    signal(SIGINT, on_signal);        /* Ctrl+C */
+    signal(SIGTERM, on_signal);       /* sent by the supervisor */
 
-    pthread_t thread;
-    pthread_create(&thread, NULL, decay_thread, NULL);
+    storage_load(&pet);
+    fd = serial_open(port);           /* if this fails, the input thread keeps trying */
+    if (fd >= 0) send_stats();
 
-    pthread_mutex_lock(&lock);
-    send_stats();
-    pthread_mutex_unlock(&lock);
+    pthread_t decay, input;
+    pthread_create(&decay, NULL, decay_thread, NULL);
+    pthread_create(&input, NULL, input_thread, NULL);
 
-    // Wait for serial data with poll(), so the loop never blocks forever.
-    char buf[256];
-    int len = 0;
-    struct pollfd pfd = {serial_fd, POLLIN, 0};
-    while (running) {
-        if (poll(&pfd, 1, 500) <= 0) continue;
-        int n = read(serial_fd, buf + len, sizeof buf - len - 1);
-        if (n <= 0) {
-            printf("serial port closed\n");
-            break;
-        }
-        len += n;
-        buf[len] = 0;
-
-        // Handle each complete line, keep any half line for the next read.
-        char *start = buf, *nl;
-        while ((nl = strchr(start, '\n'))) {
-            *nl = 0;
-            if (nl > start && nl[-1] == '\r') nl[-1] = 0;
-            handle_line(start);
-            start = nl + 1;
-        }
-        len = strlen(start);
-        memmove(buf, start, len + 1);
-        if (len >= (int)sizeof buf - 1) len = 0;  // drop a junk line that never ends
-    }
+    while (running) sleep(1);         /* the threads do the work; main just waits */
 
     pthread_mutex_lock(&lock);
-    save_pet();
+    storage_save(&pet);               /* last save before exit */
     pthread_mutex_unlock(&lock);
     return 0;
 }

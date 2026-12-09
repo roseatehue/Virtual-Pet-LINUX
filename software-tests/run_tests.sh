@@ -1,7 +1,8 @@
 #!/bin/bash
-# Automatic tests: pet app + fake ESP32, no hardware needed.
-# Run from the repo folder:  bash software-tests/run_tests.sh
+# Automatic tests: rules, storage, race demo, serial, supervisor, and the pet app with a fake ESP32.
+# No hardware needed. Run from the repo folder:  bash software-tests/run_tests.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+APP="$HERE/../linux-app"
 WORK="$(mktemp -d)"
 PET_PID=""
 FAKE_PID=""
@@ -16,7 +17,27 @@ cleanup() {
 trap cleanup EXIT
 
 gcc -Wall -o "$WORK/fake_esp32" "$HERE/fake_esp32.c" || exit 1
-gcc -Wall -pthread -o "$WORK/pet" "$HERE/../linux-app/pet.c" || exit 1
+gcc -Wall -Wextra -pthread -I"$APP" -o "$WORK/pet" \
+    "$APP/pet.c" "$APP/pet_rules.c" "$APP/storage.c" "$APP/serial.c" || exit 1
+gcc -Wall -Wextra -I"$APP" -o "$WORK/test_rules" "$HERE/test_rules.c" "$APP/pet_rules.c" || exit 1
+gcc -Wall -Wextra -I"$APP" -o "$WORK/test_storage" "$HERE/test_storage.c" "$APP/storage.c" || exit 1
+gcc -Wall -O0 -pthread -o "$WORK/race_demo" "$HERE/race_demo.c" || exit 1
+
+# unit "what it proves" command...   (passes when the command exits with 0)
+unit() {
+    local name="$1"; shift
+    if "$@" > "$WORK/unit.txt" 2>&1; then
+        echo "PASS: $name"
+    else
+        echo "FAIL: $name"; cat "$WORK/unit.txt"; FAIL=1
+    fi
+}
+
+unit "pet rules (12 checks)" "$WORK/test_rules"
+unit "storage (7 checks)" "$WORK/test_storage"
+unit "race demo: mutex total is exact" "$WORK/race_demo"
+unit "serial link (Person B, 14 checks)" bash "$HERE/test_serial.sh"
+unit "supervisor restart after kill -9 (Person B, 11 checks)" bash "$HERE/test_supervisor.sh"
 
 # Start the fake in mode $1, point a fresh pet app at its port, wait until the fake says DONE.
 run_round() {

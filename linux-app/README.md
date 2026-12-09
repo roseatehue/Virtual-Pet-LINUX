@@ -7,21 +7,30 @@ The Linux side of the virtual pet. A C program that keeps the pet's stats, talks
 | File | What it does | Owner |
 |------|--------------|-------|
 | pet.h | The Pet struct (hunger, happiness, health, each 0-100) and shared names | C |
-| pet.c | The pet brain: threads, mutex, pet rules | C |
-| Makefile | Builds the program (`make`) and checks the skeleton (`make check`) | C |
+| pet.c | The pet brain: a decay thread and an input thread share the Pet, one mutex guards it | C |
+| pet_rules.h, pet_rules.c | The rules only: `pet_feed`, `pet_play`, `pet_tick`. No threads, no serial, so they can be tested alone | C |
+| Makefile | `make` builds `pet`, `supervisor` and `race_demo`; `make test` runs every automatic test | C |
 | storage.h | List of save/load functions: `int storage_load(Pet *p)`, `int storage_save(const Pet *p)` | A |
 | storage.c | Saves the pet safely (tmp file, fsync, rename) and loads it back. A damaged save is renamed to `pet.save.bad` and the defaults 70,70,70 are used | A |
-| storage_stub.c | Temporary fake storage, used until A's storage.c is ready | C |
 | serial.h | List of serial functions (open, wait for a line, send a line) | B |
 | serial.c | The real serial link: opens the port in raw mode at 115200, `serial_wait_line` uses `poll()` with a timeout, `serial_send`, and `serial_reopen` (retries every second after an unplug). Also `serial_abort_reopen()` so a signal handler can stop a reopen | B |
 | supervisor.c | Starts the pet program as a child (`fork` + `exec`), waits with `waitpid()`, restarts it 1 second after a crash (max 5 in a row), forwards Ctrl+C / SIGTERM to the child. Run: `./supervisor ./pet /dev/ttyUSB0 15` | B |
-| serial_stub.c | Temporary fake serial, used until B's serial.c is ready | C |
 
-## How to build
+## How the pet app works
+
+- **Decay thread:** every N seconds (default 15) it calls `pet_tick`, saves, and sends the stats to the ESP32.
+- **Input thread:** waits for a line from the ESP32 (`BTN:FEED`, `BTN:PLAY`), changes the pet, saves, and answers with `ANIM:` and `STAT:`. If the cable is unplugged it waits for the board with `serial_reopen`, without holding the lock.
+- **One mutex** guards the Pet, the serial file descriptor and every send, so the two threads never change the stats at the same moment.
+- **Rules** (`pet_rules.c`): feed +15 hunger, play +15 happiness, each tick -1 on both. Health -1 when hunger or happiness is under 20, -3 when one is 0, +1 when both are 80 or more.
+- **Ctrl+C or SIGTERM:** the pet saves one last time and exits.
+
+## How to build and run
 
 1. Open a terminal in this folder.
-2. Run `make check`. It should print `SKELETON OK`.
-3. Run `make` to build `pet` (needs pet.c to be split first).
+2. `make` builds `pet`, `supervisor` and `race_demo`.
+3. `./pet` uses `/dev/ttyUSB0`; or `./pet /dev/ttyUSB0 2` (the 2 means stats drop every 2 seconds).
+4. With crash recovery: `./supervisor ./pet /dev/ttyUSB0 15`.
+5. `make test` runs all automatic tests and should end with `ALL TESTS PASSED`.
 
 ## The save file
 

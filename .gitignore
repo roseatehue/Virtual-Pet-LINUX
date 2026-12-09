@@ -1,3 +1,10 @@
+# compiled programs
+linux-app/pet
+linux-app/supervisor
+linux-app/race_demo
+fake_esp32
+*.o
+# save files
 pet.save
 pet.save.tmp
 pet.save.bad

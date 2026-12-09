@@ -1,26 +1,24 @@
 # Makefile for linux-app. Owner: Person C
-CC     = gcc
-CFLAGS = -Wall -Wextra -pthread
+CC      = gcc
+CFLAGS  = -Wall -Wextra -pthread
+HEADERS = pet.h pet_rules.h serial.h storage.h
 
-# While A and B are not done, use the stubs.
-# When storage.c / serial.c are on main, change these two lines.
-STORAGE = storage_stub.c
-SERIAL  = serial_stub.c
+all: pet supervisor race_demo
 
-all: pet
+pet: pet.c pet_rules.c storage.c serial.c $(HEADERS)
+	$(CC) $(CFLAGS) -o pet pet.c pet_rules.c storage.c serial.c
 
-pet: pet.c $(STORAGE) $(SERIAL)
-	$(CC) $(CFLAGS) -o pet pet.c $(STORAGE) $(SERIAL)
+# Person B's file
+supervisor: supervisor.c
+	$(CC) $(CFLAGS) -o supervisor supervisor.c
 
-# supervisor is Person B's; uncomment when supervisor.c exists
-# supervisor: supervisor.c
-# 	$(CC) $(CFLAGS) -o supervisor supervisor.c
+# -O0 on purpose: the optimiser could hide the race
+race_demo: ../software-tests/race_demo.c
+	$(CC) -Wall -O0 -pthread -o race_demo ../software-tests/race_demo.c
 
-# Just checks the headers and stubs compile (works before pet.c is split)
-check:
-	$(CC) $(CFLAGS) -c $(STORAGE) $(SERIAL)
-	@echo "SKELETON OK"
-	@rm -f *.o
+# Runs every automatic test
+test:
+	bash ../software-tests/run_tests.sh
 
 clean:
-	rm -f pet supervisor *.o
+	rm -f pet supervisor race_demo *.o
