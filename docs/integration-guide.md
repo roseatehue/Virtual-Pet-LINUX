@@ -1,6 +1,6 @@
 # Integration guide: running everything on the real board
 
-Person C leads this session. All three people should be present. Do the steps in order and write the results into the checklist at the end of `docs/report.md`.
+Do the steps in order and write the results into the checklist at the end of `docs/report.md`.
 
 ## 0. Before the session
 
