@@ -52,3 +52,6 @@ arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200
 ```
 
 ## Result
+Tested on the real board with firmware/input_test: pressing each button once printed exactly one line (`FEED pressed, count = 1`, `PLAY pressed, count = 1`, `EXTRA pressed, count = 1`). Holding a button down did not print more lines. In the full sketch (firmware/pet) the buzzer plays the eating, playing and hungry tunes.
+
+Problem met: at first only the Feed button worked. Each button has four legs, and the two legs on one side are connected, so the two wires must go to legs on opposite sides (the diagonal legs). After rewiring this way all three buttons worked.
