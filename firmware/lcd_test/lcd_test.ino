@@ -1,6 +1,6 @@
 /* lcd_test.ino - smallest LCD test. Owner: Person A
    Fills the 1.8" ST7735S screen with red, green, blue, then white, 1 second each, forever.
-   Pins are in docs/wiring-lcd.md. Not yet run on the board when written. */
+   Pins are in docs/wiring-lcd.md. Tested on the real board: all four colours show correctly. */
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 #include <SPI.h>
