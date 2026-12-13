@@ -88,7 +88,10 @@ One mutex guards the `Pet`, the serial file descriptor and every send. The decay
 - **Waiting while holding the lock.** B's `serial_reopen` retries until the board is back. A first version of `pet.c` called it with the mutex held, which would have frozen the decay thread during an unplug. Fixed by setting the descriptor to -1 under the lock, waiting without it, and taking the lock again to store the new descriptor.
 - **Port missing at start.** If the port does not exist when the app starts, the input thread goes straight into reconnect instead of exiting, so the app can be started before the board is plugged in.
 - **Shutdown while waiting.** The signal handler calls `serial_abort_reopen()`, and `main` does not wait for the threads, so Ctrl+C always ends the program.
-- *(Add problems you met yourself during the integration session.)*
+- - **Pet app saved to the wrong folder.** The app writes pet.save into the folder it is started from. A run started outside linux-app saved there, so `cat linux-app/pet.save` showed old numbers (70 70 70) while the running app had 35 35 70. Found with `ls -l /proc/<pid>/cwd`. Fixed by always starting the app from the linux-app folder.
+- **Buttons did not respond.** Only the Feed button worked at first. A jumper wire from GND to the pin showed the pins and code were fine, so the fault was the wiring: a tactile button has four legs and the two legs on one side are joined, so wires on the same side never make a contact. Fixed by wiring each button across diagonal legs and across the breadboard's centre gap. input_test then printed exactly one line per press.
+- **Feed repeating and unreadable serial output.** Before the wiring was fixed the Feed button reported presses over and over and the serial monitor showed unreadable bytes. It went away after the buttons were rewired. A few odd bytes when a serial monitor opens are normal, because opening the port resets the ESP32.
+- **Hungry tune played more than once.** The board plays the tune when food falls from 25 or more to below 25, and it forgets the previous value when it restarts. Opening the port resets the board, so a restart, a kill -9 restart or an unplug and replug while food was low played the tune again. This is by design.
 
 ## 7. Testing
 
@@ -107,17 +110,17 @@ The fake ESP32 (`fake_esp32.c`) makes a pretend serial port, so the real `pet` p
 
 ## 8. Results on the real board
 
-Fill this in during the integration session (steps are in `docs/integration-guide.md`).
 
 | Check | Result (pass / fail, notes) |
 |---|---|
-| Screen shows the chick and the stats Linux sent | |
-| Feed button: one press gives one line, animation and tune | |
-| Play button: one press gives one line, animation and tune | |
-| Stats drop every tick | |
-| Stop and start the app: stats continue | |
-| `kill -9` with the supervisor: restart with the same stats | |
-| Unplug and replug the cable: link comes back | |
+| Screen shows the chick and the stats Linux sent | Pass. Chick walks, bars show 70 at start |
+| Feed button: one press gives one line, animation and tune | Pass. One BTN:FEED line per press, eating animation and tune, Food +15 |
+| Play button: one press gives one line, animation and tune | Pass. One BTN:PLAY line per press, ball animation and tune, Fun +15 |
+| Stats drop every tick | Pass. Food and Fun drop by 1 every 5 seconds (test tick) |
+| Stop and start the app: stats continue | Pass. Stats load from pet.save after a restart |
+| `kill -9` with the supervisor: restart with the same stats | Pass. Restarted after about 1 second with the same numbers |
+| Unplug and replug the cable: link comes back | Pass. "waiting for the board", then "serial port back" |
+| Hungry warning sound plays when hunger falls below 25 | Pass. Plays once when Food crosses below 25 |ug and replug the cable: link comes back | |
 | Hungry warning sound plays when hunger falls below 25 | |
 
 ## 9. Limits and possible improvements
