@@ -121,7 +121,7 @@ The fake ESP32 (`fake_esp32.c`) makes a pretend serial port, so the real `pet` p
 | `kill -9` with the supervisor: restart with the same stats | Pass. Restarted after about 1 second with the same numbers |
 | Unplug and replug the cable: link comes back | Pass. "waiting for the board", then "serial port back" |
 | Hungry warning sound plays when hunger falls below 25 | Pass. Plays once when Food crosses below 25 |ug and replug the cable: link comes back | |
-| Hungry warning sound plays when hunger falls below 25 | |
+
 
 ## 9. Limits and possible improvements
 
