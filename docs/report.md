@@ -37,7 +37,7 @@ The ESP32 keeps no stats. All decisions are made on Linux, so the only state tha
 |---|---|---|---|---|---|
 | A | LCD wiring | Display: chick, bars, animations | `storage.c` | File persistence | `report-A.md` |
 | B | Buttons, buzzer | Input, sound, protocol | `serial.c`, `supervisor.c` | `poll()`, process management, signals | `report-B.md` |
-| C | nd  | `pet.c`, `pet_rules.c`, `Makefile` | Multithreading, mutex | this file |
+| C | n/a  | `pet.c`, `pet_rules.c`, `Makefile` | Multithreading, mutex | this file |
 
 Person C also made the sprites and the tools that convert them (`assets/`, `tools/`), the software tests (fake ESP32, window test, rules test, race demo), the documents
 
