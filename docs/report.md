@@ -35,21 +35,27 @@ The ESP32 keeps no stats. All decisions are made on Linux, so the only state tha
 
 | Person | Hardware | Firmware | Linux | OS concepts | Report |
 |---|---|---|---|---|---|
-| A | LCD wiring | Display: chick, bars, animations | `storage.c` | File persistence | `report-A.md` |
-| B | Buttons, buzzer | Input, sound, protocol | `serial.c`, `supervisor.c` | `poll()`, process management, signals | `report-B.md` |
-| C | n/a  | `pet.c`, `pet_rules.c`, `Makefile` | Multithreading, mutex | this file |
+| A | Board assembly; wiring of the LCD, buttons and buzzer | Display: chick, bars, animations | `storage.c` | File persistence | `report-A.md` |
+| B | n/a | Input, sound, protocol | `serial.c`, `supervisor.c` | `poll()`, process management, signals | `report-B.md` |
+| C | n/a | n/a | `pet.c`, `pet_rules.c`, `Makefile` | Multithreading, mutex | this file |
 
-Person C also made the sprites and the tools that convert them (`assets/`, `tools/`), the software tests (fake ESP32, window test, rules test, race demo), the documents
+Person C also made the sprites and the tools that convert them (`assets/`, `tools/`), the software tests (fake ESP32, window test, rules test, race demo) and the documents.
+
+Person A did all the physical hardware, including the wiring of the buttons and the buzzer, and ran the integration on the real board (section 8). Person B's work is code only: the button, sound and protocol firmware and the Linux serial link and supervisor.
 
 ## 4. Part A: screen and saving
 
 Summary. The LCD is a 128x160 ST7735S module on SPI. The scene is drawn into a memory buffer and sent to the screen in one call, so there is no flicker. `storage.c` saves the pet with a temp file, `fsync` and `rename`, and loads it back; a damaged file is renamed `pet.save.bad` and defaults are used. Seven automatic tests pass.
+
+Person A also wired the buttons and the buzzer, built the board and ran the checks on the real board (section 8).
 
 Full report: `docs/report-A.md`.
 
 ## 5. Part B: buttons, serial link and crash recovery
 
 Summary. Buttons are debounced for 30 ms and give one event per press. The buzzer plays tunes in a background task. `serial.c` reads lines with `poll()` and a timeout and can reopen the port after an unplug. `supervisor.c` starts the pet with `fork` and `exec`, waits with `waitpid`, and restarts it after a crash. 14 serial checks and 11 supervisor checks pass.
+
+This part is code; the wiring of the buttons and the buzzer was done by Person A.
 
 Full report: `docs/report-B.md`.
 
@@ -88,10 +94,9 @@ One mutex guards the `Pet`, the serial file descriptor and every send. The decay
 - **Waiting while holding the lock.** B's `serial_reopen` retries until the board is back. A first version of `pet.c` called it with the mutex held, which would have frozen the decay thread during an unplug. Fixed by setting the descriptor to -1 under the lock, waiting without it, and taking the lock again to store the new descriptor.
 - **Port missing at start.** If the port does not exist when the app starts, the input thread goes straight into reconnect instead of exiting, so the app can be started before the board is plugged in.
 - **Shutdown while waiting.** The signal handler calls `serial_abort_reopen()`, and `main` does not wait for the threads, so Ctrl+C always ends the program.
-- - **Pet app saved to the wrong folder.** The app writes pet.save into the folder it is started from. A run started outside linux-app saved there, so `cat linux-app/pet.save` showed old numbers (70 70 70) while the running app had 35 35 70. Found with `ls -l /proc/<pid>/cwd`. Fixed by always starting the app from the linux-app folder.
-- **Buttons did not respond.** Only the Feed button worked at first. A jumper wire from GND to the pin showed the pins and code were fine, so the fault was the wiring: a tactile button has four legs and the two legs on one side are joined, so wires on the same side never make a contact. Fixed by wiring each button across diagonal legs and across the breadboard's centre gap. input_test then printed exactly one line per press.
-- **Feed repeating and unreadable serial output.** Before the wiring was fixed the Feed button reported presses over and over and the serial monitor showed unreadable bytes. It went away after the buttons were rewired. A few odd bytes when a serial monitor opens are normal, because opening the port resets the ESP32.
-- **Hungry tune played more than once.** The board plays the tune when food falls from 25 or more to below 25, and it forgets the previous value when it restarts. Opening the port resets the board, so a restart, a kill -9 restart or an unplug and replug while food was low played the tune again. This is by design.
+- **Pet app saved to the wrong folder.** The app writes pet.save into the folder it is started from. A run started outside linux-app saved there, so `cat linux-app/pet.save` showed old numbers (70 70 70) while the running app had 35 35 70. Found with `ls -l /proc/<pid>/cwd`. Fixed by always starting the app from the linux-app folder.
+
+The problems found while wiring and running the real board (buttons that did not respond, a repeating Feed button, the hungry tune playing again after a restart) belong to Person A's part and are in `docs/report-A.md`, section 8.
 
 ## 7. Testing
 
@@ -110,6 +115,7 @@ The fake ESP32 (`fake_esp32.c`) makes a pretend serial port, so the real `pet` p
 
 ## 8. Results on the real board
 
+These checks were run by Person A, following `docs/integration-guide.md`.
 
 | Check | Result (pass / fail, notes) |
 |---|---|
@@ -120,7 +126,7 @@ The fake ESP32 (`fake_esp32.c`) makes a pretend serial port, so the real `pet` p
 | Stop and start the app: stats continue | Pass. Stats load from pet.save after a restart |
 | `kill -9` with the supervisor: restart with the same stats | Pass. Restarted after about 1 second with the same numbers |
 | Unplug and replug the cable: link comes back | Pass. "waiting for the board", then "serial port back" |
-| Hungry warning sound plays when hunger falls below 25 | Pass. Plays once when Food crosses below 25 |ug and replug the cable: link comes back | |
+| Hungry warning sound plays when hunger falls below 25 | Pass. Plays once when Food crosses below 25 |
 
 
 ## 9. Limits and possible improvements
