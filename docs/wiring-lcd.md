@@ -33,7 +33,7 @@ The second header (labelled TFT and SDCard: SDA, SCK, CS, MISO, MOSI and so on) 
 | 6 VCC | VIN (5 V) or 3V3, see the power note | | black |
 | 7 BL | 3V3 | | blue |
 | 8 GND | GND | | purple |
-GPIO 5, 16, 17, 18 and 23 are used by the LCD. The buttons and the buzzer (Person B) must use other pins; see `docs/wiring-input.md`.
+GPIO 5, 16, 17, 18 and 23 are used by the LCD. The buttons and the buzzer (also wired by Person A) must use other pins; see `docs/wiring-input.md`.
 
 The sketch `firmware/lcd_test/lcd_test.ino` uses these same numbers: `TFT_CS 5`, `TFT_DC 16`, `TFT_RST 17`. SPI clock (18) and data (23) are the ESP32's default SPI pins and are not set in the sketch.
 
@@ -50,7 +50,7 @@ Here is what was done: VCC to VIN (5 V) with J1 left open (factory state). The m
 
 ## Photo
 
-Whole breadboard: ESP32, LCD, three buttons and the buzzer. The buttons and buzzer belong to Person B's part (`docs/wiring-input.md`).
+Whole breadboard: ESP32, LCD, three buttons and the buzzer. The buttons and buzzer were wired by Person A too; their code was written by Person B (`docs/wiring-input.md`).
 
 ![Breadboard with ESP32, LCD, three buttons and buzzer](images/wiring-setup.jpg)
 
