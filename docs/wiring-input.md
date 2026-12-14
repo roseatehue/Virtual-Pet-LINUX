@@ -1,4 +1,4 @@
-# Buttons and buzzer wiring (Person B)
+# Buttons and buzzer wiring (Person A)
 
 Three push buttons and one 5 V passive buzzer, connected to the same ESP32 DevKit board as the LCD
 (`docs/wiring-lcd.md`). The photo of the whole breadboard is in `docs/wiring-lcd.md`
@@ -55,3 +55,4 @@ arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200
 Tested on the real board with firmware/input_test: pressing each button once printed exactly one line (`FEED pressed, count = 1`, `PLAY pressed, count = 1`, `EXTRA pressed, count = 1`). Holding a button down did not print more lines. In the full sketch (firmware/pet) the buzzer plays the eating, playing and hungry tunes.
 
 Problem met: at first only the Feed button worked. Each button has four legs, and the two legs on one side are connected, so the two wires must go to legs on opposite sides (the diagonal legs). After rewiring this way all three buttons worked.
+ked.
