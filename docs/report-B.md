@@ -12,6 +12,9 @@ The ESP32 is the pet's body. My part connects that body to the Linux program in 
 The OS concepts owned here are **I/O multiplexing with `poll()`** and **process management with
 crash recovery**.
 
+This part is software only. The physical hardware (wiring the buttons and the buzzer, building the board)
+and the runs on the real board were done by Person A; see `report-A.md`, sections 5 and 6.
+
 ## 2. The message protocol
 
 Text only, one message per line, each line ends with a newline, 115200 baud, stat values 0 to 100.
@@ -82,15 +85,7 @@ supervisor and pet. Result: all 11 checks pass.
 - **Sketch** (`pet.ino`, written together with Person A): each pass of `loop()` moves the chick, checks
   the buttons, and handles any message from Linux.
 
-## 6. Results on the real board
-
-- One press prints exactly one line:
-- `BTN:FEED` / `BTN:PLAY` reach the Linux program:
-- Buzzer sounds for each animation and for the hungry warning:
-- Unplug and replug the USB cable:
-- Problems found and how they were fixed:
-
-## 7. Things I can explain (viva)
+## 6. Things I can explain (viva)
 
 - What `poll()` does that a plain `read()` does not: waits on a file descriptor with a timeout (and can
   watch several at once) instead of blocking forever.
