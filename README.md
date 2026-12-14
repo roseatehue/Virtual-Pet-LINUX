@@ -70,10 +70,10 @@ ESP32 DevKit V1 (CP2102), 1.8-inch ST7735S LCD (128x160), push buttons, 5 V pass
 
 | Person | Part | Report |
 |---|---|---|
-| A (Adiba) | LCD and display firmware, saving (`storage.c`) | [docs/report-A.md](docs/report-A.md) |
-| B (Meher) | Buttons, buzzer, serial link, supervisor | [docs/report-B.md](docs/report-B.md) |
+| A (Adiba) | LCD and display firmware, saving (`storage.c`), all the physical hardware (wiring of the LCD, buttons and buzzer, building the board) and the integration on the real board | [docs/report-A.md](docs/report-A.md) |
+| B (Meher) | Code for the buttons, buzzer and protocol, serial link, supervisor (no physical hardware) | [docs/report-B.md](docs/report-B.md) |
 | C | Pet brain (threads, mutex, rules), tests, integration, documents | [docs/report.md](docs/report.md) |
 
 ## Development status
 
-All three parts are written and every automatic test passes. The last step is the full run on the real board (see the checklist in `docs/report.md`).
+All three parts are written, every automatic test passes, and the full run on the real board has passed (see the checklist in `docs/report.md`, section 8).
