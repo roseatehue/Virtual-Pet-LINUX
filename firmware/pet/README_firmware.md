@@ -4,7 +4,7 @@ Code and data that run **on the ESP32**. The Linux program in `linux-app/` keeps
 
 ## Current status
 
-The sprite data is done. The display works on the real ESP32 (see docs/wiring-lcd.md for the wiring). pet.ino is currently a demo that runs the display by itself; the serial, button and sound code is added later by Person B.
+The sprite data is done. The full sketch runs on the real ESP32: display, buttons, buzzer and the serial link to the Linux app. Person A wired the board (see docs/wiring-lcd.md and docs/wiring-input.md) and ran it; Person B wrote the input, sound and protocol code.
 
 ## Files
 | File | What it is | Size | Role |
@@ -73,10 +73,8 @@ With `arduino-cli` from the Ubuntu terminal, not the Arduino IDE. The sketch fol
 
 ## Results so far
 
-## Results so far
-
 Hardware: the LCD was wired and tested on the real ESP32 (wiring in `docs/wiring-lcd.md`). The sprites were also checked on a computer first; see `software-tests/README_software-tests.md`.
 
 - `lcd_test.ino` fills the screen with red, green, blue and white in the correct colours (`INITR_BLACKTAB`, no colour-order change needed).
 - `pet.ino` (demo version) shows the chick walking and turning at both edges, the three stat bars in green, orange and red, and both animations (eating with ice cream or burger, and the ball). No white boxes around the sprites and no flicker.
-- Not tested yet: the serial link, buttons and buzzer (Person B's part).
+- The buttons and the buzzer were tested on the real board with `firmware/input_test` (see docs/wiring-input.md), and the serial link, the buttons, the buzzer and the animations work together with the Linux app (see docs/report.md, section 8).
